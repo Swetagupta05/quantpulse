@@ -14,7 +14,7 @@
   - **Competitor Fields**: `comp_1`, `comp_2`, `comp_3` (with corresponding ratings `ps1`..`ps3` and freight `fp1`..`fp3`)
 - **Currency & Semantics Notes**:
   - Derived from Brazilian e-commerce (Olist-style) monthly aggregated retail pricing data; prices are unit-agnostic in the raw CSV (historically BRL in Olist) and are stored as `BRL` (or source-tagged `HISTORICAL_BENCHMARK`) without fabricating USD/INR conversions.
-  - **Verified Anomaly**: In 75 of 676 rows, `abs(qty * unit_price - total_price) > 0.05` because `unit_price` represents a monthly average across orders while `total_price` reflects exact summed item revenue. These records are preserved and flagged in `validation_issues` rather than silently altered.
+  - **License & Redistribution Note**: The upstream repository (`ayush714/retail-price-optimization`) does not declare an explicit open-source license file, and the underlying Olist dataset on Kaggle is published under CC BY-NC-SA 4.0 (non-commercial, share-alike). `retail_price.csv` is included strictly for non-commercial educational/research reproducibility; for commercial use, supply your own licensed retail CSV via `POST /ingestion/csv`.
 
 ## 2. Supplementary Competitor Observation System
 

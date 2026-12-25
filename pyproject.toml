@@ -9,6 +9,7 @@ requires-python = ">=3.11"
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
+markers = ["postgres: PostgreSQL-specific integration tests"]
 
 [tool.ruff]
 line-length = 100

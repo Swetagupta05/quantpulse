@@ -1,10 +1,11 @@
 """Pytest fixtures for MarketPulse AI."""
 
+import os
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from marketpulse.api.main import app
@@ -42,3 +43,34 @@ def api_client(db_session: Session):
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture()
+def pg_session():
+    """Strict PostgreSQL session fixture (never falls back to SQLite)."""
+    pg_url = os.environ.get("POSTGRES_TEST_URL") or os.environ.get("DATABASE_URL", "")
+    require_pg = os.environ.get("REQUIRE_POSTGRES_TESTS", "0") == "1"
+
+    if not pg_url.startswith("postgresql"):
+        if require_pg:
+            pytest.fail("REQUIRE_POSTGRES_TESTS=1 but no PostgreSQL URL is configured.")
+        pytest.skip("PostgreSQL URL not configured locally; skipping PostgreSQL-only suite.")
+
+    engine = create_engine(pg_url, future=True)
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as exc:
+        engine.dispose()
+        if require_pg:
+            pytest.fail(f"PostgreSQL connection required in CI but failed: {exc}")
+        pytest.skip(f"Local PostgreSQL unreachable ({exc}); skipping PostgreSQL-only suite.")
+
+    TestingSession = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
+    session = TestingSession()
+    try:
+        yield session
+    finally:
+        session.rollback()
+        session.close()
+        engine.dispose()

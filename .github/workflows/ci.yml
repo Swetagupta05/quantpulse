@@ -12,6 +12,21 @@ permissions:
 jobs:
   python-validation:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: quantpulse_ci
+          POSTGRES_PASSWORD: ci_only_test_password
+          POSTGRES_DB: quantpulse_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -30,10 +45,11 @@ jobs:
       - name: Run Ruff linter
         run: ruff check src tests
 
-      - name: Validate Alembic migration configuration
+      - name: Run Alembic migrations against PostgreSQL 16
         env:
           PYTHONPATH: src
-        run: alembic upgrade head --sql > /dev/null
+          DATABASE_URL: postgresql+psycopg://quantpulse_ci:ci_only_test_password@localhost:5432/quantpulse_test
+        run: alembic upgrade head
 
       - name: Verify required project files and docs
         run: |
@@ -44,7 +60,11 @@ jobs:
           test -f docs/quant/BACKTESTING_METHODOLOGY.md
           test -f docs/quant/RISK_METRICS.md
 
-      - name: Run Pytest suite
+      - name: Run full Pytest suite (including mandatory PostgreSQL tests)
+        env:
+          DATABASE_URL: postgresql+psycopg://quantpulse_ci:ci_only_test_password@localhost:5432/quantpulse_test
+          POSTGRES_TEST_URL: postgresql+psycopg://quantpulse_ci:ci_only_test_password@localhost:5432/quantpulse_test
+          REQUIRE_POSTGRES_TESTS: "1"
         run: pytest --junitxml=test-results.xml
 
       - name: Upload Pytest report artifact

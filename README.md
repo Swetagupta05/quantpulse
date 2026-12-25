@@ -98,7 +98,7 @@ cp .env.example .env
 Key variables: `DATABASE_URL`, `API_ADMIN_KEY`, `CORS_ORIGINS`, `AI_PROVIDER` (`offline` or `openrouter`), `OPENROUTER_API_KEY`.
 
 ## 9. Database Configuration and Migrations
-> **Important Note**: PostgreSQL has **not yet been independently verified against a live instance** in this environment because the local PostgreSQL 18 service requires user-configured credentials. All ORM models, migrations, and repository transactions have been verified against isolated SQLite test databases.
+> **Verification Status**: Live PostgreSQL **16** (`postgres:16-alpine`) migrations (`alembic upgrade head`) and PostgreSQL-specific integration tests (`tests/test_postgres_integration.py`) are executed continuously in GitHub Actions CI. Local PostgreSQL 18 verification requires configuring your local instance password in `.env`.
 
 When connecting to your PostgreSQL instance:
 ```powershell
