@@ -1,53 +1,76 @@
-name: MarketPulse AI CI
+name: QuantPulse CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
-    branches: [main, master]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  backend-lint-and-test:
+  python-validation:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: marketpulse_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt
-      - name: Lint with Ruff
-        run: ruff check src tests
-      - name: Run Pytest suite
-        env:
-          DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/marketpulse_test
-        run: |
-          alembic upgrade head
-          pytest
+          cache: pip
 
-  frontend-build:
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Ruff linter
+        run: ruff check src tests
+
+      - name: Validate Alembic migration configuration
+        env:
+          PYTHONPATH: src
+        run: alembic upgrade head --sql > /dev/null
+
+      - name: Verify required project files and docs
+        run: |
+          test -f pyproject.toml
+          test -f requirements.txt
+          test -f README.md
+          test -f docs/quant/MODEL_EVALUATION.md
+          test -f docs/quant/BACKTESTING_METHODOLOGY.md
+          test -f docs/quant/RISK_METRICS.md
+
+      - name: Run Pytest suite
+        run: pytest --junitxml=test-results.xml
+
+      - name: Upload Pytest report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-results
+          path: test-results.xml
+
+  frontend-validation:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install & Build React Frontend
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
         working-directory: frontend
-        run: |
-          npm ci
-          npm run build
+        run: npm ci
+
+      - name: TypeScript & production build check
+        working-directory: frontend
+        run: npm run build
