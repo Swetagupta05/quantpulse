@@ -75,6 +75,38 @@ export interface DataSourceItem {
   }>;
 }
 
+export interface InstrumentItem {
+  id: number;
+  symbol: string;
+  name: string;
+  asset_class: string;
+  currency: string;
+  is_benchmark: boolean;
+}
+
+export interface ExperimentItem {
+  id: number;
+  experiment_code: string;
+  domain: string;
+  model_name: string;
+  target_variable: string;
+  train_period: string;
+  test_period: string;
+  random_seed: number;
+  metrics: Record<string, unknown>;
+}
+
+export interface DatasetItem {
+  id: number;
+  dataset_code: string;
+  domain: string;
+  collection_method: string;
+  coverage_start?: string | null;
+  coverage_end?: string | null;
+  accepted_record_count: number;
+  rejected_record_count: number;
+}
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 async function request<T>(path: string, options: RequestInit = {}, adminKey?: string): Promise<T> {
@@ -119,4 +151,7 @@ export const apiClient = {
       adminKey
     ),
   getDataSources: () => request<DataSourceItem[]>("/data-sources"),
+  getInstruments: () => request<InstrumentItem[]>("/api/v1/quant/instruments"),
+  getExperiments: () => request<ExperimentItem[]>("/api/v1/experiments"),
+  getDatasets: () => request<DatasetItem[]>("/api/v1/data/datasets"),
 };

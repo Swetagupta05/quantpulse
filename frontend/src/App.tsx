@@ -3,6 +3,9 @@ import { Link, Route, Routes, useLocation } from "react-router-dom";
 import {
   apiClient,
   DataSourceItem,
+  DatasetItem,
+  ExperimentItem,
+  InstrumentItem,
   Product,
   ProductMatchItem,
   ValidationIssueItem,
@@ -372,6 +375,86 @@ function DataSourcesPage() {
   );
 }
 
+function InstrumentsPage() {
+  const [items, setItems] = useState<InstrumentItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiClient.getInstruments().then(setItems).catch((e: Error) => setError(e.message)).finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <div className="space-y-4">
+      <h2 className="text-xl font-semibold text-slate-900">QuantLab Financial Instruments</h2>
+      <StatusBanner error={error} success={null} />
+      {loading ? <p className="text-sm text-slate-500">Loading instruments...</p> : items.length === 0 ? <p className="text-sm text-slate-500">No instruments ingested yet.</p> : (
+        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-600">
+              <tr><th className="px-4 py-3">Symbol</th><th className="px-4 py-3">Name</th><th className="px-4 py-3">Asset Class</th><th className="px-4 py-3">Currency</th></tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {items.map((i) => (
+                <tr key={i.id}><td className="px-4 py-2 font-mono font-semibold">{i.symbol}</td><td className="px-4 py-2">{i.name}</td><td className="px-4 py-2">{i.asset_class}</td><td className="px-4 py-2">{i.currency}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ExperimentsPage() {
+  const [exps, setExps] = useState<ExperimentItem[]>([]);
+  const [datasets, setDatasets] = useState<DatasetItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([apiClient.getExperiments(), apiClient.getDatasets()])
+      .then(([e, d]) => { setExps(e); setDatasets(d); })
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-xl font-semibold text-slate-900">Experiment & Dataset Registry</h2>
+      <StatusBanner error={error} success={null} />
+      {loading ? <p className="text-sm text-slate-500">Loading registry...</p> : (
+        <>
+          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table className="min-w-full divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-600">
+                <tr><th className="px-4 py-3">Experiment</th><th className="px-4 py-3">Domain</th><th className="px-4 py-3">Model</th><th className="px-4 py-3">Test Period</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {exps.map((e) => (
+                  <tr key={e.id}><td className="px-4 py-2 font-mono text-xs">{e.experiment_code}</td><td className="px-4 py-2">{e.domain}</td><td className="px-4 py-2">{e.model_name}</td><td className="px-4 py-2">{e.test_period}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table className="min-w-full divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-600">
+                <tr><th className="px-4 py-3">Dataset</th><th className="px-4 py-3">Domain</th><th className="px-4 py-3">Coverage</th><th className="px-4 py-3">Accepted</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {datasets.map((d) => (
+                  <tr key={d.id}><td className="px-4 py-2 font-mono text-xs">{d.dataset_code}</td><td className="px-4 py-2">{d.domain}</td><td className="px-4 py-2">{d.coverage_start} to {d.coverage_end}</td><td className="px-4 py-2">{d.accepted_record_count}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
   const [adminKey, setAdminKey] = useState("change-me-in-production");
   const location = useLocation();
@@ -382,6 +465,8 @@ export default function App() {
     { to: "/matching", label: "Matching Review" },
     { to: "/issues", label: "Suspicious Records" },
     { to: "/sources", label: "Data Sources" },
+    { to: "/instruments", label: "Quant Instruments" },
+    { to: "/experiments", label: "Experiments & Datasets" },
   ];
 
   return (
@@ -424,6 +509,8 @@ export default function App() {
           <Route path="/matching" element={<MatchingReviewPage adminKey={adminKey} />} />
           <Route path="/issues" element={<ValidationIssuesPage adminKey={adminKey} />} />
           <Route path="/sources" element={<DataSourcesPage />} />
+          <Route path="/instruments" element={<InstrumentsPage />} />
+          <Route path="/experiments" element={<ExperimentsPage />} />
         </Routes>
       </main>
     </div>

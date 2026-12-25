@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from marketpulse.api.main import app
 from marketpulse.db import models  # noqa: F401
 from marketpulse.db.session import Base, get_db
+from quantlab import db_models as ql_models  # noqa: F401
+from shared import db_models as shared_models  # noqa: F401
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 HISTORICAL_CSV = PROJECT_ROOT / "data" / "raw" / "retail_price.csv"

@@ -39,9 +39,11 @@ from marketpulse.db.queries import (
 )
 from marketpulse.db.session import SessionLocal
 from pdf_export import generate_pdf_bytes
+from quantlab_workspace import render_quantlab_workspace
+from research_lab_workspace import render_research_lab_workspace
 
 st.set_page_config(
-    page_title="MarketPulse AI | Market Intelligence",
+    page_title="QuantPulse | Quantitative Research & Market Intelligence",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -69,17 +71,29 @@ PAGES = [
     "9. Data Quality & Sources",
 ]
 
-st.sidebar.title("MarketPulse AI")
-st.sidebar.caption("Competitive Market Intelligence & Pricing Decision Platform")
-selected_page = st.sidebar.radio("Navigation", PAGES)
+st.sidebar.title("QuantPulse Platform")
+st.sidebar.caption("Unified Quantitative Research & Market Intelligence")
+workspace = st.sidebar.selectbox(
+    "Workspace",
+    ["Workspace 1 — MarketPulse (Retail)", "Workspace 2 — QuantLab (Finance)", "Workspace 3 — Research Laboratory"],
+)
 
 with st.sidebar.expander("AI Research Assistant", expanded=False):
-    ai_q = st.text_input("Ask an evidence-backed question", placeholder="e.g. What is the benchmark for bed1?")
+    ai_q = st.text_input("Ask an evidence-backed question", placeholder="e.g. What is the benchmark for bed1? or SPY returns")
     if st.button("Ask AI", key="sidebar_ai_btn") and ai_q.strip():
         with SessionLocal() as db:
             ans = query_assistant(ai_q.strip(), db)
         st.markdown(ans.answer)
         st.caption(f"Tool: `{ans.tool_used}` | Provider: `{ans.provider}`")
+
+if workspace == "Workspace 2 — QuantLab (Finance)":
+    render_quantlab_workspace(SessionLocal)
+    st.stop()
+elif workspace == "Workspace 3 — Research Laboratory":
+    render_research_lab_workspace(SessionLocal)
+    st.stop()
+
+selected_page = st.sidebar.radio("MarketPulse Navigation", PAGES)
 
 
 @st.cache_data(ttl=60)

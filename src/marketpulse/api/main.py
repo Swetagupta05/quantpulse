@@ -58,16 +58,21 @@ from marketpulse.ingestion.loader import ingest_competitor_observations, ingest_
 from marketpulse.logging_config import setup_logging
 from marketpulse.pipeline.matching import normalize_brand
 from marketpulse.pipeline.schemas import CompetitorObservationInput
+from quantlab.api_router import data_router, experiments_router, quant_router
 
 settings = get_settings()
 setup_logging(level=settings.log_level, json_logs=(settings.app_env == "production"))
 logger = logging.getLogger("marketpulse.api")
 
 app = FastAPI(
-    title="MarketPulse AI API",
-    version="0.1.0",
-    description="Competitive Market Intelligence & Pricing Decision Platform REST API.",
+    title="QuantPulse API",
+    version="0.2.0",
+    description="Unified Quantitative Research (QuantLab) & Competitive Market Intelligence (MarketPulse) REST API.",
 )
+
+app.include_router(quant_router)
+app.include_router(experiments_router)
+app.include_router(data_router)
 
 app.add_middleware(
     CORSMiddleware,
