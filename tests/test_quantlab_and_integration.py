@@ -30,9 +30,9 @@ def _make_sample_ohlcv_df(n: int = 260) -> pd.DataFrame:
     dates = pd.bdate_range("2024-01-02", periods=n)
     rets = rng.normal(0.0005, 0.012, size=n)
     close = 100.0 * np.cumprod(1.0 + rets)
-    high = close * (1.0 + np.abs(rng.normal(0.003, 0.003, size=n)))
-    low = close * (1.0 - np.abs(rng.normal(0.003, 0.003, size=n)))
     open_px = close * (1.0 + rng.normal(0.0, 0.002, size=n))
+    high = np.maximum(close, open_px) * (1.0 + np.abs(rng.normal(0.003, 0.003, size=n)))
+    low = np.minimum(close, open_px) * (1.0 - np.abs(rng.normal(0.003, 0.003, size=n)))
     vol = rng.integers(1_000_000, 5_000_000, size=n)
     return pd.DataFrame(
         {

@@ -24,3 +24,22 @@ Test period: `2026-08-10` to `2026-12-23` (strictly out-of-sample, scaler fit on
 | `xgboost_regressor` | 0.008963 | 0.013586 | -0.3475 | **53.12%** |
 
 **Key Empirical Finding**: Consistent with financial econometrics, `naive_zero_return` achieves the lowest point-prediction RMSE (`0.011710`) on daily equity returns, while `pytorch_lstm` and `xgboost_regressor` achieve `53.12%` directional accuracy. Neither model claims predictive alpha.
+
+### Why `pytorch_lstm` has higher directional accuracy (53.12%) but higher RMSE (0.012444) than `naive_zero_return` (0.00%, 0.011710)
+1. Under `np.sign(y_true) == np.sign(y_pred)`, `np.sign(0.0)` is `0.0`, which never matches non-zero daily returns (`+1` or `-1`), giving `naive_zero_return` a 0% directional score by definition.
+2. `pytorch_lstm` outputs small non-zero predictions (mean bias `+0.002876` during an upward market), capturing ~53% direction while incurring slightly higher squared error from prediction variance.
+3. **Reproducibility**: Verified identical test metrics (`mae=0.008494`, `rmse=0.012444`, `directional_accuracy_pct=53.12%`) across two independent runs with `seed=42`.
+4. **Alignment**: Both `financial_models.py` (`split_idx = int(n * 0.80)`) and `lstm_experiment.py` (`val_end = int(n * 0.80)`, `v_end = val_end - seq_len`) evaluate on the exact same test observations (`2026-08-10` to `2026-12-23`).
+
+## 3. Expanding-Window Walk-Forward Evaluation (`SPY`, 5 Non-Overlapping Windows)
+
+Evaluated via `src/shared/ml/walk_forward.py` (`min_train_size=200`, `test_window_size=50`, 5 windows, `StandardScaler` fit strictly per training window):
+
+| Model | Windows | RMSE Mean | RMSE Median | RMSE Std | MAE Mean | Dir. Acc. Mean |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `arima_1_0_0` | 5 | 0.008482 | 0.008601 | 0.001560 | 0.006437 | 51.20% |
+| `naive_zero_return` | 5 | 0.008491 | 0.008676 | 0.001524 | 0.006412 | 0.00% |
+| `random_forest` | 5 | 0.008609 | 0.008458 | 0.001682 | 0.006530 | 45.20% |
+| `ridge_regression` | 5 | 0.008760 | 0.009344 | 0.001468 | 0.006695 | 45.20% |
+| `xgboost_regressor` | 5 | 0.009199 | 0.008383 | 0.002212 | 0.006932 | 48.00% |
+| `naive_last_return` | 5 | 0.013047 | 0.010975 | 0.004394 | 0.011069 | 46.40% |

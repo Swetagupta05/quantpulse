@@ -18,6 +18,7 @@ class BacktestResult:
     benchmark_final_equity: float
     total_trades: int
     turnover: float
+    exposure_pct: float
     metrics_net: Dict[str, object]
     metrics_gross: Dict[str, object]
     benchmark_metrics: Dict[str, object]
@@ -40,7 +41,12 @@ def run_sma_crossover_backtest(
       - Position applied to return of day t+1 via .shift(1).
     """
     work = df.sort_values("observation_date").reset_index(drop=True).copy()
-    close = work["close_price"].astype(float)
+    close = pd.to_numeric(work["close_price"], errors="coerce")
+    if close.isna().any() or (close <= 0).any():
+        work = work.loc[close.notna() & (close > 0)].reset_index(drop=True)
+        close = work["close_price"].astype(float)
+    if len(work) < 2:
+        raise ValueError("Insufficient valid positive close prices for backtesting.")
     sma_fast = compute_sma(close, fast_window)
     sma_slow = compute_sma(close, slow_window)
 
@@ -92,6 +98,7 @@ def run_sma_crossover_backtest(
         benchmark_final_equity=round(float(bench_eq.iloc[-1]), 2),
         total_trades=len(trades),
         turnover=round(float(pos_change.sum()), 2),
+        exposure_pct=round(float(position.mean() * 100.0), 2),
         metrics_net=compute_risk_metrics(net_ret),
         metrics_gross=compute_risk_metrics(gross_ret),
         benchmark_metrics=compute_risk_metrics(asset_ret),

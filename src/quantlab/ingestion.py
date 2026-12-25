@@ -25,7 +25,7 @@ def validate_ohlcv_dataframe(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
     if missing:
         raise ValueError(f"Missing required OHLCV columns: {missing}")
 
-    work["obs_date"] = pd.to_datetime(work["date"], errors="coerce").dt.date
+    work["obs_date"] = pd.to_datetime(work["date"], utc=True, errors="coerce").dt.date
     for col in ["open", "high", "low", "close", "volume"]:
         work[col] = pd.to_numeric(work[col], errors="coerce")
     if "adj_close" in work.columns:
@@ -56,6 +56,10 @@ def validate_ohlcv_dataframe(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
         if row["high"] < row["low"]:
             rejected_idx.add(idx)
             issues.append({"row_index": int(idx), "issue_type": "HIGH_BELOW_LOW", "severity": "ERROR", "message": f"High < Low on {d}"})
+            continue
+        if row["high"] < max(row["open"], row["close"]) or row["low"] > min(row["open"], row["close"]):
+            rejected_idx.add(idx)
+            issues.append({"row_index": int(idx), "issue_type": "OHLC_ENVELOPE_VIOLATION", "severity": "ERROR", "message": f"OHLC envelope violated on {d}"})
             continue
         if pd.isna(row["volume"]) or row["volume"] < 0:
             issues.append({"row_index": int(idx), "issue_type": "NEGATIVE_OR_MISSING_VOLUME", "severity": "WARNING", "message": f"Volume issue on {d}"})
